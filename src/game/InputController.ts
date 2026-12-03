@@ -2,14 +2,14 @@ import Phaser from 'phaser';
 import { isComplete } from '../core/entities';
 import { MAX_ZOOM, TAP_SLOP } from './config';
 import type { GameScene } from './scenes/GameScene';
-import type { UIScene } from './scenes/UIScene';
+import type { Hud } from './hud';
 
 /**
  * Translates raw input into GameScene actions. Three schemes share the same actions:
  *
  *  Mouse     left-click select, left-drag box-select (placing walls: drag out a row; demolishing: drag over buildings), right-click command, middle-drag pan, wheel zoom
  *  Keyboard  WASD/arrows pan, Q/E zoom, Tab cycle, . next idle, V train (town hall selected), H/F build (villager selected), arrows+Enter place
- *  Touch     tap select/command, one-finger drag pan, pinch zoom, on-screen buttons (UIScene)
+ *  Touch     tap select/command, one-finger drag pan, pinch zoom, on-screen buttons (the HTML HUD, hud.ts)
  */
 
 const PAN_SPEED = 700; // screen px per second
@@ -40,8 +40,8 @@ export class InputController {
 
   constructor(private readonly scene: GameScene) {}
 
-  private get ui(): UIScene | undefined {
-    return this.scene.scene.get('UI') as UIScene | undefined;
+  private get ui(): Hud | undefined {
+    return this.scene.hud ?? undefined;
   }
 
   private overUI(p: Phaser.Input.Pointer): boolean {

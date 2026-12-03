@@ -24,7 +24,7 @@ import { addSpriteTexture, armTexture, originOf } from '../svgTextures';
 import { InputController } from '../InputController';
 import { buildingPictures, ghostName, pictureName } from '../buildingKeys';
 import { MAX_ZOOM, MIN_ZOOM, RESOURCE_COLOR, TEAM_COLORS, REVEAL_MAP, TEST_BLUE_BASE, SPEED_BUTTONS, DEBUG_BOX } from '../config';
-import type { UIScene } from './UIScene';
+import { Hud } from '../hud';
 
 export type Pick =
   | { kind: 'villager'; id: EntityId }
@@ -89,6 +89,8 @@ export class GameScene extends Phaser.Scene {
   demolishing = false;
   /** Rally mode: the next tap or click on the map sets where the selected building's new units go. */
   rallying = false;
+  /** The HTML HUD over the canvas (resource bar, action panel, minimap, help, toasts). */
+  hud: Hud | null = null;
   /** The tile rectangle being dragged over in demolish mode, and the world point where the press began. */
   demolishDrag: { x0: number; y0: number; x1: number; y1: number; wx: number; wy: number } | null = null;
   private lineGhosts: Phaser.GameObjects.Image[] = [];
@@ -179,7 +181,8 @@ export class GameScene extends Phaser.Scene {
     this.input_.attach();
     this.scale.on('resize', () => this.clampZoom());
 
-    this.scene.launch('UI');
+    this.hud = new Hud(this);
+    this.events.once('shutdown', () => this.hud?.destroy());
 
     // menu (resume / surrender / quit) and control groups, in the top left
     const removeToolbar = addToolbar({
@@ -205,7 +208,7 @@ export class GameScene extends Phaser.Scene {
     this.speed = this.speed >= 16 ? 1 : this.speed * 2;
   }
 
-  override update(_time: number, deltaMs: number): void {
+  override update(time: number, deltaMs: number): void {
     const dt = Math.min(deltaMs, 100) / 1000;
     this.input_.update(dt);
     for (let i = 0; i < this.speed; i++) this.world.update(dt);
@@ -215,6 +218,7 @@ export class GameScene extends Phaser.Scene {
     this.syncViews();
     this.drawFog();
     this.drawOverlay();
+    this.hud?.update(time);
   }
 
   /** Black over ground never seen, a veil over ground seen before but not in sight now. Redrawn only when the view or the vision changes. */
@@ -228,8 +232,9 @@ export class GameScene extends Phaser.Scene {
     const g = this.fogGfx;
     g.clear();
     if (!vis) return;
-    const v = cam.worldView;
-    const cs = [this.worldToTilePos(v.x, v.y), this.worldToTilePos(v.right, v.y), this.worldToTilePos(v.x, v.bottom), this.worldToTilePos(v.right, v.bottom)];
+    // From the camera's current scroll, not cam.worldView: that is only refreshed when the camera renders, so after a jump
+    // (minimap click, centre on selection) it still holds the old view and the fog would be drawn in the wrong place.
+    const cs = [[0, 0], [cam.width, 0], [0, cam.height], [cam.width, cam.height]].map(([sx, sy]) => { const p = this.toWorld(sx, sy); return this.worldToTilePos(p.x, p.y); });
     const x0 = Math.max(0, Math.floor(Math.min(...cs.map((c) => c.x))) - 2), x1 = Math.min(w.map.width - 1, Math.ceil(Math.max(...cs.map((c) => c.x))) + 2);
     const y0 = Math.max(0, Math.floor(Math.min(...cs.map((c) => c.y))) - 2), y1 = Math.min(w.map.height - 1, Math.ceil(Math.max(...cs.map((c) => c.y))) + 2);
     for (const pass of [0, 1]) { // 0: never seen (solid), 1: seen before (veil)
@@ -822,7 +827,7 @@ export class GameScene extends Phaser.Scene {
   // ───────────────────────────── UI-facing info ─────────────────────────────
 
   toast(message: string): void {
-    (this.scene.get('UI') as UIScene | undefined)?.showMessage(message);
+    this.hud?.showMessage(message);
   }
 
   // ───────────────────────────── rendering ─────────────────────────────
