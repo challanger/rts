@@ -167,7 +167,7 @@ export class UIScene extends Phaser.Scene {
     this.time.delayedCall(14000, () => this.setHelp(false));
   }
 
-  update(time: number): void {
+  override update(time: number): void {
     this.updatePlacementButtons();
     if (time - this.lastRefresh < 90) return;
     this.lastRefresh = time;

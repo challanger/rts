@@ -96,7 +96,7 @@ describe('gathering', () => {
   it('switching resource type discards the old load', () => {
     const w = worldFromAscii(BLANK(30, 30, { '5,5': '0', '11,5': 'T', '11,9': 'G' }));
     const v = first(w);
-    v.carrying = { type: 'wood', amount: 5 };
+    v.carrying = { type: 'wood', amount: 5, source: 'tree' };
     w.commandGather(0, [v.id], node(w, 'gold').id);
     expect(v.carrying.type).toBe(null);
   });

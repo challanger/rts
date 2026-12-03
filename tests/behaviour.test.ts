@@ -1,4 +1,3 @@
-import { VILLAGER } from '../src/core/config';
 import { BLANK, run, withVillagers, worldFromAscii } from './helpers';
 
 describe('idle villagers', () => {

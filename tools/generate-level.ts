@@ -180,7 +180,7 @@ function connect(tx: number, ty: number) {
 }
 {
   for (const sp of SPAWNS.slice(1)) connect(sp.x + 2, sp.y + 2);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if ([STONE, GOLD, BERRIES].includes(resources[idx(x, y)])) {
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (([STONE, GOLD, BERRIES] as number[]).includes(resources[idx(x, y)])) {
     // stand on a free tile next to the deposit
     for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) if (inMap(nx, ny) && terrain[idx(nx, ny)] === GRASS && [0, TREE].includes(resources[idx(nx, ny)])) { connect(nx, ny); break; }
   }

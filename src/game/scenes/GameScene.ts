@@ -205,7 +205,7 @@ export class GameScene extends Phaser.Scene {
     this.speed = this.speed >= 16 ? 1 : this.speed * 2;
   }
 
-  update(_time: number, deltaMs: number): void {
+  override update(_time: number, deltaMs: number): void {
     const dt = Math.min(deltaMs, 100) / 1000;
     this.input_.update(dt);
     for (let i = 0; i < this.speed; i++) this.world.update(dt);

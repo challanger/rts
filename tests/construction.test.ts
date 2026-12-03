@@ -2,7 +2,7 @@ import { BUILDINGS, START_RESOURCES } from '../src/core/config';
 import { isComplete } from '../src/core/entities';
 import { BLANK, withVillagers, worldFromAscii } from './helpers';
 
-const reason = (r: { ok: boolean }) => (r as { reason: string }).reason;
+const reason = (r: { ok: boolean }) => (r as unknown as { reason: string }).reason;
 
 const base = () => withVillagers(worldFromAscii(BLANK(30, 30, { '5,5': '0' })), 0, 2);
 const run = (w: ReturnType<typeof base>, seconds: number) => {

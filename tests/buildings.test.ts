@@ -1,7 +1,7 @@
 import { BUILDINGS, START_RESOURCES } from '../src/core/config';
 import { BLANK, worldFromAscii } from './helpers';
 
-const reason = (r: { ok: boolean }) => (r as { reason: string }).reason;
+const reason = (r: { ok: boolean }) => (r as unknown as { reason: string }).reason;
 
 describe('placing buildings', () => {
   const base = () =>

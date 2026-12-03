@@ -109,7 +109,7 @@ class Builder {
       for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (this.inMap(x + dx, y + dy) && this.res[this.idx(x + dx, y + dy)] === TREE) this.res[this.idx(x + dx, y + dy)] = 0;
     }
     for (const s of this.spawns.slice(1)) this.connect(s.x + 2, s.y + 2);
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if ([STONE, GOLD, BERRIES].includes(this.res[this.idx(x, y)])) {
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (([STONE, GOLD, BERRIES] as number[]).includes(this.res[this.idx(x, y)])) {
       for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) if (this.isGrass(nx, ny) && [0, TREE].includes(this.res[this.idx(nx, ny)])) { this.connect(nx, ny); break; }
     }
     // fish on shore water that has a free bank to stand on
