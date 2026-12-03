@@ -219,6 +219,28 @@ export class GameScene extends Phaser.Scene {
     this.drawFog();
     this.drawOverlay();
     this.hud?.update(time);
+    this.applyCameraBounds();
+  }
+
+  /** Screen px the HTML HUD covers at the top and bottom of the view (set by the HUD as it lays out). */
+  private viewInsets = { top: 0, bottom: 0 };
+  private boundsKey = '';
+
+  setViewInsets(top: number, bottom: number): void {
+    this.viewInsets = { top, bottom };
+  }
+
+  /** The camera may scroll past the map's top and bottom edges by as much as the HUD covers there, so the ground under the
+   *  resource bar, the action panel and the minimap can always be brought into the open part of the screen. */
+  private applyCameraBounds(): void {
+    const cam = this.cameras.main;
+    const { top, bottom } = this.viewInsets;
+    const key = `${top}|${bottom}|${cam.zoom}`;
+    if (key === this.boundsKey) return;
+    this.boundsKey = key;
+    const size = worldSize(this.world.map.width, this.world.map.height);
+    const t = top / cam.zoom, b = bottom / cam.zoom;
+    cam.setBounds(0, -t, size.width, size.height + t + b);
   }
 
   /** Black over ground never seen, a veil over ground seen before but not in sight now. Redrawn only when the view or the vision changes. */

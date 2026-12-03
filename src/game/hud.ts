@@ -76,6 +76,14 @@ const CSS = `
 #hud-msg{position:absolute;left:50%;top:50px;transform:translateX(-50%);background:rgba(0,0,0,.75);padding:6px 12px;border-radius:6px;opacity:0;transition:opacity .3s;white-space:nowrap}
 #hud-help{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:calc(100vw - 16px);max-height:calc(100vh - 100px);overflow:auto;background:rgba(0,0,0,.85);padding:14px 18px;border-radius:8px;white-space:pre-wrap;font-size:14px;line-height:1.4;display:none;pointer-events:auto;cursor:pointer}
 @media (max-width:700px){#hud-help{font-size:11px}}
+@media (max-width:700px),(pointer:coarse){
+#hud .grp.bbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:5px}
+#hud button.bb{width:auto;height:66px;padding:3px 2px 4px;min-width:0}
+#hud button.bb .bi{width:44px;height:30px}
+#hud button.bb .bi.un{width:30px}
+#hud button.bb .hm{left:calc(50% - 26px)}
+#hud button.bb .nm{max-width:100%;overflow:hidden;text-overflow:ellipsis;font-size:9.5px;letter-spacing:-.2px}
+}
 `;
 
 type BuildType = 'townhall' | 'house' | 'farm' | 'archery' | 'armory' | 'wall' | 'gate' | 'tower';
@@ -133,12 +141,12 @@ export class Hud {
   <canvas id="hud-mm"></canvas>
   <div id="hud-bar">
     <div id="hud-queue">${Array.from({ length: VILLAGER.maxQueue }, () => '<div class="q"><img alt=""><i><b></b></i></div>').join('')}</div>
-    <div class="grp" id="grp-train">${unitBtn('b-train', 'Villager', 'villager', VILLAGER.cost)}${unitBtn('b-spear', 'Spearman', 'spearman', SPEARMAN.cost)}</div>
-    <div class="grp" id="grp-range">${unitBtn('b-archer', 'Archer', 'archer', ARCHER.cost)}</div>
-    <div class="grp" id="grp-armory">${unitBtn('b-sword', 'Swordsman', 'swordsman', SWORDSMAN.cost)}</div>
+    <div class="grp bbs" id="grp-train">${unitBtn('b-train', 'Villager', 'villager', VILLAGER.cost)}${unitBtn('b-spear', 'Spearman', 'spearman', SPEARMAN.cost)}</div>
+    <div class="grp bbs" id="grp-range">${unitBtn('b-archer', 'Archer', 'archer', ARCHER.cost)}</div>
+    <div class="grp bbs" id="grp-armory">${unitBtn('b-sword', 'Swordsman', 'swordsman', SWORDSMAN.cost)}</div>
     <div class="grp" id="grp-rally">${btn('b-rally', 'Set rally point')}${btn('b-rally-clear', 'Clear rally')}</div>
     <div class="grp" id="grp-mode">${btn('b-guard', 'Guard')}${btn('b-attack', 'Attack')}</div>
-    <div class="grp" id="grp-build">${buildBtn('b-hall', 'Town hall', 'townhall', BUILDINGS.townhall.cost)}${buildBtn('b-house', 'House', 'house', BUILDINGS.house.cost)}${buildBtn('b-range', 'Archery range', 'archery', BUILDINGS.archery.cost)}${buildBtn('b-armory', 'Armory', 'armory', BUILDINGS.armory.cost)}${buildBtn('b-farm', 'Farm', 'farm', BUILDINGS.farm.cost)}${buildBtn('b-wall', 'Wall', 'wall', BUILDINGS.wall.cost)}${buildBtn('b-gate', 'Gate', 'gate', BUILDINGS.gate.cost)}${buildBtn('b-tower', 'Watch tower', 'tower', BUILDINGS.tower.cost)}${buildBtn('b-demolish', 'Demolish', 'demolish', {}, '⅔ back')}</div>
+    <div class="grp bbs" id="grp-build">${buildBtn('b-hall', 'Town hall', 'townhall', BUILDINGS.townhall.cost)}${buildBtn('b-house', 'House', 'house', BUILDINGS.house.cost)}${buildBtn('b-range', 'Archery range', 'archery', BUILDINGS.archery.cost)}${buildBtn('b-armory', 'Armory', 'armory', BUILDINGS.armory.cost)}${buildBtn('b-farm', 'Farm', 'farm', BUILDINGS.farm.cost)}${buildBtn('b-wall', 'Wall', 'wall', BUILDINGS.wall.cost)}${buildBtn('b-gate', 'Gate', 'gate', BUILDINGS.gate.cost)}${buildBtn('b-tower', 'Watch tower', 'tower', BUILDINGS.tower.cost)}${buildBtn('b-demolish', 'Demolish', 'demolish', {}, '⅔ back')}</div>
   </div>
 </div>
 <div id="hud-help"></div>`;
@@ -235,6 +243,14 @@ export class Hud {
     this.refreshTop();
     this.refreshPanel();
     this.drawMinimap();
+    this.reportInsets();
+  }
+
+  /** Tell the game how much of the screen the HUD covers at the top and bottom, so the camera can scroll the map clear of it. */
+  private reportInsets(): void {
+    const top = Math.round(this.el('hud-top').getBoundingClientRect().bottom);
+    const bottom = Math.round(window.innerHeight - this.el('hud-bottom').getBoundingClientRect().top);
+    this.gs.setViewInsets(Math.max(0, top), Math.max(0, bottom));
   }
 
   // ───────────────────────────── top bar ─────────────────────────────
@@ -273,7 +289,7 @@ export class Hud {
     const workers = !placing && gs.selectedWorkers().length > 0;
     const soldiers = !placing && gs.selectedSoldiers().length > 0;
     const trainer = !placing && !units ? this.selectedTrainer() : undefined;
-    const show = (id: string, on: boolean): void => { this.el(id).style.display = on ? 'flex' : 'none'; };
+    const show = (id: string, on: boolean): void => { this.el(id).style.display = on ? (this.el(id).classList.contains('bbs') ? '' : 'flex') : 'none'; };
     show('grp-build', workers);
     show('grp-mode', soldiers);
     show('grp-train', trainer?.type === 'townhall');
