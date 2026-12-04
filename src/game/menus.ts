@@ -57,6 +57,9 @@ export interface MenuMap extends MapInfo {
 
 const FONT = 'system-ui, "Segoe UI", sans-serif';
 
+/** How long a chosen map card is shown pressed in before the game starts (ms). */
+const PRESS_MS = 180;
+
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, css: string, text?: string): HTMLElementTagNameMap[K] => {
   const e = document.createElement(tag);
   e.style.cssText = css;
@@ -115,19 +118,31 @@ export function showMenus(maps: readonly MenuMap[], onStart: (mapId: string, pla
     paint();
     bar.append(row, note);
     const grid = el('div', 'display:flex;flex-wrap:wrap;gap:20px;justify-content:center;max-width:1000px;padding:0 16px');
+    let chosen = false;
     for (const m of maps) {
-      const card = el('div', 'width:216px;background:rgba(0,0,0,.45);border:3px solid #6b5a2c;border-radius:12px;padding:10px;cursor:pointer;text-align:left;transition:transform .12s,border-color .12s');
+      const card = el('div', 'width:216px;background:rgba(0,0,0,.45);border:3px solid #6b5a2c;border-radius:12px;padding:10px;cursor:pointer;text-align:left;transition:transform .12s,border-color .12s,filter .12s,box-shadow .12s;touch-action:manipulation;-webkit-tap-highlight-color:transparent');
       card.append(drawMapThumbnail(m.map, m.map.width <= 48 ? 4 : 3));
       card.append(el('div', 'font:bold 20px Georgia,serif;margin:10px 0 2px;color:#f6e3a1', m.name));
       card.append(el('div', 'font-size:12px;color:#9fc08f;margin-bottom:6px', `${m.map.width} × ${m.map.height} tiles`));
       card.append(el('div', 'font-size:13px;line-height:1.35;color:#dfe9d6', m.description));
-      card.addEventListener('pointerenter', () => { card.style.transform = 'translateY(-4px)'; card.style.borderColor = '#f6e3a1'; });
-      card.addEventListener('pointerleave', () => { card.style.transform = ''; card.style.borderColor = '#6b5a2c'; });
-      card.addEventListener('click', () => { close(); onStart(m.id, players); });
+      const rest = (): void => { card.style.transform = card.style.filter = card.style.boxShadow = ''; card.style.borderColor = '#6b5a2c'; };
+      const lift = (): void => { rest(); card.style.transform = 'translateY(-4px)'; card.style.borderColor = '#f6e3a1'; };
+      const press = (): void => { card.style.transform = 'scale(.94)'; card.style.filter = 'brightness(.85)'; card.style.boxShadow = 'inset 0 6px 16px rgba(0,0,0,.8)'; card.style.borderColor = '#f6e3a1'; };
+      card.addEventListener('pointerenter', () => { if (!chosen) lift(); });
+      card.addEventListener('pointerleave', () => { if (!chosen) rest(); });
+      card.addEventListener('pointercancel', () => { if (!chosen) rest(); }); // the touch turned into a scroll
+      card.addEventListener('pointerdown', () => { if (!chosen) press(); });
+      card.addEventListener('pointerup', () => { if (!chosen) lift(); });
+      card.addEventListener('click', () => {
+        if (chosen) return;
+        chosen = true;
+        press();
+        window.setTimeout(() => { onStart(m.id, players); close(); }, PRESS_MS);
+      });
       grid.append(card);
     }
     const back = button('Back', 'background:#4a4a4a;font-size:18px;padding:10px 34px;margin:26px 0 24px');
-    back.addEventListener('click', title);
+    back.addEventListener('click', () => { if (!chosen) title(); });
     root.append(page(h, bar, grid, back));
   };
 
