@@ -25,6 +25,7 @@ import { InputController } from '../InputController';
 import { buildingPictures, ghostName, pictureName } from '../buildingKeys';
 import { MAX_ZOOM, MIN_ZOOM, RESOURCE_COLOR, TEAM_COLORS, REVEAL_MAP, TEST_BLUE_BASE, SPEED_BUTTONS, DEBUG_BOX } from '../config';
 import { Hud } from '../hud';
+import { addFpsMeter } from '../fpsMeter';
 
 export type Pick =
   | { kind: 'villager'; id: EntityId }
@@ -46,6 +47,9 @@ export interface PlacementState {
   /** Walls: a row that has been dragged out and waits for the tick (✓ builds it, ✕ drops it). */
   row: { x: number; y: number }[] | null;
 }
+
+/** Fog image pixels per world pixel: small is cheap, and the smoothing softens its edges. */
+const FOG_SCALE = 0.25;
 
 /** A finished wall or gate can't be clicked: a click goes through to whatever is behind it (demolish mode aims at them by tile). An unfinished one can, so a villager can be sent back to finish it. */
 const isUnclickable = (b: { type: BuildingType; progress: number }): boolean => (b.type === 'wall' || b.type === 'gate') && isComplete(b);
@@ -77,8 +81,8 @@ export class GameScene extends Phaser.Scene {
   world!: World;
   /** The human player's team. Other teams are driven by controllers. */
   readonly humanTeam: TeamId = 0;
-  private fogGfx!: Phaser.GameObjects.Graphics;
-  private fogKey = '';
+  private fogTex!: Phaser.Textures.CanvasTexture;
+  private fogKey = -1; // the visionStamp the fog image shows
   /** The jumping fish and its two ripple rings, one set per fish pod. */
   private readonly fishFx = new Map<EntityId, { fish: Phaser.GameObjects.Image; rings: Phaser.GameObjects.Image[] }>();
 
@@ -165,7 +169,7 @@ export class GameScene extends Phaser.Scene {
     addGameOverBanner(this.world, this.humanTeam, this.level, this.players);
     this.world.enableFog(); // from here on each side only knows what it has seen
     if (REVEAL_MAP) this.world.revealMapFor = this.humanTeam;
-    this.fogGfx = this.add.graphics().setDepth(OVERLAY_DEPTH - 3);
+    this.createFog();
     this.overlay = this.add.graphics().setDepth(OVERLAY_DEPTH);
     this.ghost = this.add.image(0, 0, `house-${this.humanTeam}`).setDepth(OVERLAY_DEPTH - 1).setAlpha(0.65).setVisible(false);
 
@@ -182,6 +186,8 @@ export class GameScene extends Phaser.Scene {
     this.scale.on('resize', () => this.clampZoom());
 
     this.hud = new Hud(this);
+    this.fps = addFpsMeter();
+    this.events.once('shutdown', () => this.fps.destroy());
     this.events.once('shutdown', () => this.hud?.destroy());
 
     // menu (resume / surrender / quit) and control groups, in the top left
@@ -208,7 +214,10 @@ export class GameScene extends Phaser.Scene {
     this.speed = this.speed >= 16 ? 1 : this.speed * 2;
   }
 
+  private fps!: ReturnType<typeof addFpsMeter>;
+
   override update(time: number, deltaMs: number): void {
+    const started = performance.now();
     const dt = Math.min(deltaMs, 100) / 1000;
     this.input_.update(dt);
     for (let i = 0; i < this.speed; i++) this.world.update(dt);
@@ -220,6 +229,7 @@ export class GameScene extends Phaser.Scene {
     this.drawOverlay();
     this.hud?.update(time);
     this.applyCameraBounds();
+    this.fps.frame(this.game.loop.actualFps, performance.now() - started);
   }
 
   /** Screen px the HTML HUD covers at the top and bottom of the view (set by the HUD as it lays out). */
@@ -243,34 +253,47 @@ export class GameScene extends Phaser.Scene {
     cam.setBounds(0, -t, size.width, size.height + t + b);
   }
 
-  /** Black over ground never seen, a veil over ground seen before but not in sight now. Redrawn only when the view or the vision changes. */
+  /** The fog is one small image stretched over the map. Drawing it as thousands of vector diamonds every frame was far too slow. */
+  private createFog(): void {
+    const size = worldSize(this.world.map.width, this.world.map.height);
+    if (this.textures.exists('fog')) this.textures.remove('fog');
+    this.fogTex = this.textures.createCanvas('fog', Math.ceil(size.width * FOG_SCALE), Math.ceil(size.height * FOG_SCALE))!;
+    this.fogTex.setFilter(Phaser.Textures.FilterMode.LINEAR);
+    this.add.image(0, 0, 'fog').setOrigin(0, 0).setScale(1 / FOG_SCALE).setDepth(OVERLAY_DEPTH - 3);
+    this.fogKey = -1;
+  }
+
+  /** Black over ground never seen, a veil over ground seen before but not in sight now. Redrawn only when the vision changes. */
   private drawFog(): void {
     const w = this.world;
-    const cam = this.cameras.main;
-    const key = `${w.visionStamp}|${Math.round(cam.scrollX)}|${Math.round(cam.scrollY)}|${cam.zoom}|${cam.width}|${cam.height}`;
-    if (key === this.fogKey) return;
-    this.fogKey = key;
+    if (w.visionStamp === this.fogKey) return;
+    this.fogKey = w.visionStamp;
+    const ctx = this.fogTex.context;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, this.fogTex.width, this.fogTex.height);
     const vis = w.visionForDisplay(this.humanTeam);
-    const g = this.fogGfx;
-    g.clear();
-    if (!vis) return;
-    // From the camera's current scroll, not cam.worldView: that is only refreshed when the camera renders, so after a jump
-    // (minimap click, centre on selection) it still holds the old view and the fog would be drawn in the wrong place.
-    const cs = [[0, 0], [cam.width, 0], [0, cam.height], [cam.width, cam.height]].map(([sx, sy]) => { const p = this.toWorld(sx, sy); return this.worldToTilePos(p.x, p.y); });
-    const x0 = Math.max(0, Math.floor(Math.min(...cs.map((c) => c.x))) - 2), x1 = Math.min(w.map.width - 1, Math.ceil(Math.max(...cs.map((c) => c.x))) + 2);
-    const y0 = Math.max(0, Math.floor(Math.min(...cs.map((c) => c.y))) - 2), y1 = Math.min(w.map.height - 1, Math.ceil(Math.max(...cs.map((c) => c.y))) + 2);
-    for (const pass of [0, 1]) { // 0: never seen (solid), 1: seen before (veil)
-      g.fillStyle(0x05070c, pass === 0 ? 1 : 0.5);
-      for (let ty = y0; ty <= y1; ty++) {
-        for (let tx = x0; tx <= x1; tx++) {
-          const explored = vis.isExplored(tx, ty);
-          if (pass === 0 ? explored : !explored || vis.isVisible(tx, ty)) continue;
-          const p = this.tileToWorldPos(tx, ty);
-          const e = pass === 0 ? 2 : 0.5;
-          g.fillPoints([{ x: p.x, y: p.y - e }, { x: p.x + HALF_W + e, y: p.y + HALF_H }, { x: p.x, y: p.y + 2 * HALF_H + e }, { x: p.x - HALF_W - e, y: p.y + HALF_H }], true);
+    if (vis) {
+      ctx.setTransform(FOG_SCALE, 0, 0, FOG_SCALE, 0, 0);
+      for (const pass of [0, 1]) { // 0: never seen (solid), 1: seen before (veil)
+        ctx.fillStyle = pass === 0 ? '#05070c' : 'rgba(5,7,12,0.5)';
+        ctx.beginPath(); // one path per pass, so overlapping edges don't darken twice
+        const e = pass === 0 ? 2 : 0.5;
+        for (let ty = 0; ty < w.map.height; ty++) {
+          for (let tx = 0; tx < w.map.width; tx++) {
+            const explored = vis.isExplored(tx, ty);
+            if (pass === 0 ? explored : !explored || vis.isVisible(tx, ty)) continue;
+            const p = this.tileToWorldPos(tx, ty);
+            ctx.moveTo(p.x, p.y - e);
+            ctx.lineTo(p.x + HALF_W + e, p.y + HALF_H);
+            ctx.lineTo(p.x, p.y + 2 * HALF_H + e);
+            ctx.lineTo(p.x - HALF_W - e, p.y + HALF_H);
+            ctx.closePath();
+          }
         }
+        ctx.fill();
       }
     }
+    this.fogTex.refresh();
   }
 
   // ───────────────────────────── camera helpers ─────────────────────────────
