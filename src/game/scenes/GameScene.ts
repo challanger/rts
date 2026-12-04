@@ -18,7 +18,7 @@ import { nextIdle } from '../idle';
 import { SHOULDER, armFrame, carryIcon, nextFacing, villagerPose, type Pose } from '../animation';
 import { fishJump } from '../fishJump';
 import { unitDestination } from '../../core/destination';
-import { HALF_H, HALF_W, OVERLAY_DEPTH, buildingDepth, depthOf, tileToWorld, unitDepth, worldSize, worldToTile } from '../iso';
+import { HALF_H, OVERLAY_DEPTH, buildingDepth, depthOf, tileToWorld, unitDepth, worldSize, worldToTile } from '../iso';
 import { bakeGround, buildingSprite, treeKindFor } from '../isoArt';
 import { addSpriteTexture, armTexture, originOf } from '../svgTextures';
 import { InputController } from '../InputController';
@@ -83,6 +83,8 @@ export class GameScene extends Phaser.Scene {
   readonly humanTeam: TeamId = 0;
   private fogTex!: Phaser.Textures.CanvasTexture;
   private fogKey = -1; // the visionStamp the fog image shows
+  private fogTiles!: ImageData; // one pixel per tile; only its alpha changes
+  private readonly fogTileCanvas = document.createElement('canvas');
   /** The jumping fish and its two ripple rings, one set per fish pod. */
   private readonly fishFx = new Map<EntityId, { fish: Phaser.GameObjects.Image; rings: Phaser.GameObjects.Image[] }>();
 
@@ -260,6 +262,10 @@ export class GameScene extends Phaser.Scene {
     this.fogTex = this.textures.createCanvas('fog', Math.ceil(size.width * FOG_SCALE), Math.ceil(size.height * FOG_SCALE))!;
     this.fogTex.setFilter(Phaser.Textures.FilterMode.LINEAR);
     this.add.image(0, 0, 'fog').setOrigin(0, 0).setScale(1 / FOG_SCALE).setDepth(OVERLAY_DEPTH - 3);
+    this.fogTileCanvas.width = this.world.map.width;
+    this.fogTileCanvas.height = this.world.map.height;
+    this.fogTiles = new ImageData(this.world.map.width, this.world.map.height);
+    for (let i = 0; i < this.fogTiles.data.length; i += 4) this.fogTiles.data.set([5, 7, 12], i);
     this.fogKey = -1;
   }
 
@@ -273,25 +279,19 @@ export class GameScene extends Phaser.Scene {
     ctx.clearRect(0, 0, this.fogTex.width, this.fogTex.height);
     const vis = w.visionForDisplay(this.humanTeam);
     if (vis) {
-      ctx.setTransform(FOG_SCALE, 0, 0, FOG_SCALE, 0, 0);
-      for (const pass of [0, 1]) { // 0: never seen (solid), 1: seen before (veil)
-        ctx.fillStyle = pass === 0 ? '#05070c' : 'rgba(5,7,12,0.5)';
-        ctx.beginPath(); // one path per pass, so overlapping edges don't darken twice
-        const e = pass === 0 ? 2 : 0.5;
-        for (let ty = 0; ty < w.map.height; ty++) {
-          for (let tx = 0; tx < w.map.width; tx++) {
-            const explored = vis.isExplored(tx, ty);
-            if (pass === 0 ? explored : !explored || vis.isVisible(tx, ty)) continue;
-            const p = this.tileToWorldPos(tx, ty);
-            ctx.moveTo(p.x, p.y - e);
-            ctx.lineTo(p.x + HALF_W + e, p.y + HALF_H);
-            ctx.lineTo(p.x, p.y + 2 * HALF_H + e);
-            ctx.lineTo(p.x - HALF_W - e, p.y + HALF_H);
-            ctx.closePath();
-          }
+      const { width, height } = w.map;
+      const data = this.fogTiles.data;
+      for (let ty = 0; ty < height; ty++) {
+        for (let tx = 0; tx < width; tx++) {
+          data[(ty * width + tx) * 4 + 3] = !vis.isExplored(tx, ty) ? 255 : vis.isVisible(tx, ty) ? 0 : 128;
         }
-        ctx.fill();
       }
+      this.fogTileCanvas.getContext('2d')!.putImageData(this.fogTiles, 0, 0);
+      // Stretch the square tile image into the isometric diamond: where tile (0,0) goes, and where one step in x and in y go.
+      const o = this.tileToWorldPos(0, 0), x = this.tileToWorldPos(1, 0), y = this.tileToWorldPos(0, 1);
+      ctx.setTransform((x.x - o.x) * FOG_SCALE, (x.y - o.y) * FOG_SCALE, (y.x - o.x) * FOG_SCALE, (y.y - o.y) * FOG_SCALE, o.x * FOG_SCALE, o.y * FOG_SCALE);
+      ctx.imageSmoothingEnabled = false; // keep tile edges where they are
+      ctx.drawImage(this.fogTileCanvas, 0, 0);
     }
     this.fogTex.refresh();
   }
