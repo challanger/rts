@@ -1,6 +1,7 @@
 import type { GameMap } from '../core/GameMap';
 import { GAME_SUBTITLE, GAME_TITLE, type MapInfo } from './maps';
 import { showLoading } from './loading';
+import { drawTitleBackground } from './titleBackground';
 import { DEFAULT_PLAYERS, PLAYER_COUNTS, validPlayers } from './players';
 
 /**
@@ -80,7 +81,13 @@ const button = (label: string, css = ''): HTMLButtonElement => {
 export function showMenus(maps: readonly MenuMap[], onStart: (mapId: string, players: number) => void): () => void {
   const root = el('div', `position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;color:#fff;font-family:${FONT};background:radial-gradient(ellipse at 50% 35%,#35582c 0%,#17261a 55%,#0b110d 100%);overflow:auto;text-align:center`);
   document.body.appendChild(root);
-  const close = () => root.remove();
+  // the welcome screen's backdrop, redrawn when the screen changes size
+  const backdrop = el('canvas', 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none');
+  let redraw = 0;
+  const paintBackdrop = (): void => drawTitleBackground(backdrop, window.innerWidth, window.innerHeight, Math.min(2, window.devicePixelRatio || 1));
+  const onResize = (): void => { window.clearTimeout(redraw); redraw = window.setTimeout(paintBackdrop, 150); };
+  const dropBackdrop = (): void => { window.clearTimeout(redraw); window.removeEventListener('resize', onResize); backdrop.remove(); };
+  const close = () => { dropBackdrop(); root.remove(); };
   /** Centred when it fits, scrollable from the top when it does not. */
   const page = (...kids: HTMLElement[]): HTMLElement => {
     const p = el('div', 'margin:auto;display:flex;flex-direction:column;align-items:center;max-width:100%');
@@ -90,16 +97,21 @@ export function showMenus(maps: readonly MenuMap[], onStart: (mapId: string, pla
 
   const title = (): void => {
     root.replaceChildren();
+    paintBackdrop();
+    window.addEventListener('resize', onResize);
     const crown = el('div', 'font-size:64px;line-height:1;margin-bottom:6px;filter:drop-shadow(0 4px 6px #000)', '♛');
     const h = el('h1', `margin:0;font:900 clamp(40px,9vw,92px)/1.05 Georgia,'Times New Roman',serif;letter-spacing:.04em;color:#f6e3a1;text-shadow:0 4px 0 #6b4a12,0 8px 18px #000`, GAME_TITLE);
     const sub = el('div', 'margin:14px 0 44px;font-size:clamp(14px,2.6vw,22px);color:#cfe3c4;letter-spacing:.12em;text-transform:uppercase', GAME_SUBTITLE);
     const play = button('Play', 'font-size:28px;padding:16px 72px');
     play.addEventListener('click', pick);
-    root.append(page(crown, h, sub, play));
+    const front = page(crown, h, sub, play);
+    front.style.position = 'relative'; // above the backdrop
+    root.append(backdrop, front);
   };
 
   let players: number = DEFAULT_PLAYERS;
   const pick = (): void => {
+    dropBackdrop();
     root.replaceChildren();
     const h = el('h2', `margin:24px 0 18px;font:800 clamp(26px,5vw,42px) Georgia,serif;color:#f6e3a1;text-shadow:0 3px 8px #000`, 'Choose a map');
     // how many players: you and one to three computer players
