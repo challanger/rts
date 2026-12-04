@@ -671,9 +671,10 @@ export class World {
 
   /**
    * A villager constructs a new building: the cost is paid now, a construction site appears, and the villager walks
-   * over and builds it. A finished farm is worked by its builder straight away.
+   * over and builds it. A finished farm is worked by its builder straight away. With `queue`, a builder who is busy on
+   * a site finishes that first and comes to this one afterwards.
    */
-  commandBuild(teamId: TeamId, villagerId: EntityId, type: BuildingType, x: number, y: number, rotated = false): Result {
+  commandBuild(teamId: TeamId, villagerId: EntityId, type: BuildingType, x: number, y: number, rotated = false, queue = false): Result {
     const v = this.villagers.get(villagerId);
     if (!v || v.teamId !== teamId || v.role !== 'villager') return fail('Select a villager to build');
     const check = this.canPlaceBuilding(teamId, type, x, y, rotated);
@@ -683,7 +684,8 @@ export class World {
     const site = this.addBuilding(teamId, type, x, y, false, rotated);
     // A builder who is already putting up a wall, gate or tower just takes the next one when it is done (see finishedBuilding).
     const current = v.buildId === null ? undefined : this.buildings.get(v.buildId);
-    if (isDefence(type) && current && !isComplete(current) && isDefence(current.type) && this.findPathToRect(tileOf(v), site)) {
+    const later = queue || (isDefence(type) && !!current && isDefence(current.type));
+    if (later && current && !isComplete(current) && this.findPathToRect(tileOf(v), site)) {
       this.getTeam(teamId).resources.spend(cost);
       return OK;
     }

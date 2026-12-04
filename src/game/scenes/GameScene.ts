@@ -25,6 +25,7 @@ import { InputController } from '../InputController';
 import { buildingPictures, ghostName, pictureName } from '../buildingKeys';
 import { MAX_ZOOM, MIN_ZOOM, RESOURCE_COLOR, TEAM_COLORS, REVEAL_MAP, TEST_BLUE_BASE, SPEED_BUTTONS, DEBUG_BOX } from '../config';
 import { Hud } from '../hud';
+import { nextInRow } from '../../core/rowPlacement';
 import { addFpsMeter } from '../fpsMeter';
 
 export type Pick =
@@ -46,6 +47,10 @@ export interface PlacementState {
   dragFrom: { x: number; y: number } | null;
   /** Walls: a row that has been dragged out and waits for the tick (✓ builds it, ✕ drops it). */
   row: { x: number; y: number }[] | null;
+  /** Set once one has been placed: where it went, so the next suggestion carries the row on. */
+  previous?: { x: number; y: number };
+  /** The ghost is a suggested spot: it stays put under a moving mouse until the map is clicked, so ✓ can be reached. */
+  pinned?: boolean;
 }
 
 /** Fog image pixels per world pixel: small is cheap, and the smoothing softens its edges. */
@@ -712,6 +717,12 @@ export class GameScene extends Phaser.Scene {
     this.placement.y = Math.round(t.y - spec.h / 2);
   }
 
+  /** The map was clicked or tapped while placing: the ghost goes there (and follows the mouse again). */
+  movePlacement(wx: number, wy: number): void {
+    if (this.placement) this.placement.pinned = false;
+    this.placeGhostAtWorld(wx, wy);
+  }
+
   /** Turn a gate being placed a quarter round (it runs along x or along y). */
   rotatePlacement(): void {
     const p = this.placement;
@@ -737,12 +748,16 @@ export class GameScene extends Phaser.Scene {
     const p = this.placement;
     if (!p) return;
     if (p.row) return this.buildRow(p.row);
-    const r = this.world.commandBuild(this.humanTeam, p.builderId, p.type, p.x, p.y, p.rotated);
+    const r = this.world.commandBuild(this.humanTeam, p.builderId, p.type, p.x, p.y, p.rotated, p.previous !== undefined);
     if (!r.ok) return this.toast(r.reason);
     this.selectVillagers([p.builderId]); // keep the builder selected so you can watch the progress
     // Walls are put up one tile at a time: stay in placement mode (✕ or Esc stops) and the builder carries on from wall to wall.
     if (p.type === 'wall' && this.world.getTeam(this.humanTeam).resources.canAfford(BUILDINGS.wall.cost)) return;
-    this.placement = null;
+    // Offer the same building again right beside this one, to make rows easy (✕ or Esc stops).
+    const at = { x: p.x, y: p.y };
+    const next = nextInRow(this.world, this.humanTeam, p.type, at, p.rotated, p.previous);
+    if (!next) this.placement = null;
+    else Object.assign(p, next, { previous: at, pinned: true });
   }
 
   /** ✕ / Esc / right-click: first drops a row that is waiting for approval, then ends placement. */

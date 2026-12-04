@@ -466,6 +466,9 @@ function onTargetGone(world: World, v: Villager): void {
 function finishedBuilding(world: World, b: Building): void {
   const builders = [...world.villagers.values()].filter((v) => v.buildId === b.id);
   for (const v of builders) {
+    // A row of farms is put up first: the builder only settles down to farm once the farm beside this one is built too.
+    const beside = b.farm && world.teamIsHuman(v.teamId) ? world.nextBuildSite(v.teamId, { x: b.x + b.w / 2, y: b.y + b.h / 2 }, b.w) : undefined;
+    if (beside?.type === 'farm' && assignBuild(world, v, beside)) continue;
     if (b.farm && assignGather(world, v, b.farm)) continue;
     setIdle(world, v);
     // on to the next closest unfinished building (a computer team's crew is directed by its own plan, so only walls, gates and towers chain there)

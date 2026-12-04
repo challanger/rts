@@ -112,7 +112,7 @@ export class InputController {
   private beginDrag(p: Phaser.Input.Pointer): void {
     const s = this.scene;
     if (s.placement?.type === 'wall') {
-      s.placeGhostAtWorld(...this.worldXY(p));
+      s.movePlacement(...this.worldXY(p));
       s.startWallDrag();
     } else if (s.demolishing) s.startDemolishDrag(...this.worldXY(p));
   }
@@ -138,7 +138,7 @@ export class InputController {
     }
     // mouse
     this.scene.lastMouse = { x: p.x, y: p.y };
-    if (this.scene.placement && !this.overUI(p)) this.scene.placeGhostAtWorld(...this.worldXY(p));
+    if (this.scene.placement && !this.scene.placement.pinned && !this.overUI(p)) this.scene.placeGhostAtWorld(...this.worldXY(p));
     if (this.scene.demolishDrag && p.isDown) this.dragTo(p);
 
     if (this.middlePan) {
@@ -218,7 +218,7 @@ export class InputController {
     const scene = this.scene;
     if (scene.demolishing) return;
     if (scene.rallying) return scene.setRallyAt(...this.worldXY(p));
-    if (scene.placement) return scene.placeGhostAtWorld(...this.worldXY(p)); // confirm with the tick over the site (or Enter)
+    if (scene.placement) return scene.movePlacement(...this.worldXY(p)); // confirm with the tick over the site (or Enter)
     const pick = scene.pickAt(...this.worldXY(p));
     if (pick.kind === 'villager' && scene.isOwnVillager(pick.id)) this.selectOwn(pick.id, this.down.has('ShiftLeft') || this.down.has('ShiftRight'));
     else if (pick.kind === 'building' && scene.isOwnBuilding(pick.id)) scene.selectBuilding(pick.id);
@@ -236,7 +236,7 @@ export class InputController {
 
     if (scene.rallying) return scene.setRallyAt(w.x, w.y);
     if (scene.placement) {
-      scene.placeGhostAtWorld(w.x, w.y); // tap to move it; confirm with the tick over the site
+      scene.movePlacement(w.x, w.y); // tap to move it; confirm with the tick over the site
       return;
     }
 
