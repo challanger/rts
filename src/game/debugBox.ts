@@ -7,8 +7,9 @@ export function addDebugBox(read: () => { stock: string; lines: string[] }): voi
   document.body.appendChild(box);
   const tick = (): void => {
     // stay clear of the build and training buttons, whose bar changes height with the selection
-    const bar = document.getElementById('hud-bottom');
-    if (bar) box.style.bottom = `${Math.max(0, Math.round(window.innerHeight - bar.getBoundingClientRect().top))}px`;
+    // (the bar itself: #hud-bottom also holds the minimap, which the box sits beside)
+    const bar = document.getElementById('hud-bar')?.getBoundingClientRect();
+    box.style.bottom = `${bar && bar.height > 0 ? Math.round(window.innerHeight - bar.top) : 0}px`;
     try {
       const { stock, lines } = read();
       box.textContent = `RED  ${stock}\n${lines.join('\n')}`;
