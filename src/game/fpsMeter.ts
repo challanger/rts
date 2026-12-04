@@ -31,3 +31,6 @@ export function addFpsMeter(): { start(): void; mark(part: string): void; frame(
     destroy: () => box.remove(),
   };
 }
+
+/** Stands in for the meter when it is switched off. */
+export const NO_FPS_METER: ReturnType<typeof addFpsMeter> = { start() {}, mark() {}, frame() {}, destroy() {} };

@@ -46,7 +46,7 @@ const MM = { grass: '#4f8a38', water: '#2f73b8', tree: '#1f5a28', stone: '#a0a4a
 const map = parseTiledMap(levelJson);
 const world = new World(map);
 (window as unknown as { __rts: unknown }).__rts = { world }; // for scripted browser checks
-// ───────── debug / testing aids: all OFF for normal play (the same block is in src/game/config.ts) ─────────
+// ───────── debug / testing aids: all OFF for normal play (the game itself uses environment variables, src/game/flags.ts) ─────────
 const TEST_BLUE_BASE = false; // blue starts with a ready-made base
 const REVEAL_MAP = false; // draw no fog and show everything, to watch the computer player
 const SPEED_BUTTONS = false; // 1x-16x speed buttons and the \ key

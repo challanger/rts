@@ -116,10 +116,10 @@ The parser throws a descriptive error (with tile coordinates) when a map breaks 
 - Buildings appear instantly when placed (no builder villager / construction time).
 - Farms deplete and disappear (no reseeding); farm food is dropped at the town hall (no mill).
 - The computer player's build order, party sizes and defence/wall layout were chosen by me from your list and are untested against a real opponent; tune them in `AI` and `WAVE` (`aiMilitary.ts`).
-- **Test start for blue (debug aid, off by default):** `TEST_BLUE_BASE` in `src/game/config.ts` (and in `tools/preview/main.ts`) gives you 15 townspeople, 15 archers, 15 swordsmen, an archery range, an armory, a walled ring with a gate, 2 watch towers, 8 houses and 8 farms (`src/core/testBase.ts`, stockpile untouched). Set it to `false` for the normal start.
+- **Test start for blue (debug aid, off by default):** `VITE_TEST_BLUE_BASE=true` (`TEST_BLUE_BASE` in `tools/preview/main.ts`) gives you 15 townspeople, 15 archers, 15 swordsmen, an archery range, an armory, a walled ring with a gate, 2 watch towers, 8 houses and 8 farms (`src/core/testBase.ts`, stockpile untouched). Leave it unset for the normal start.
 - **Town hall:** a new one can be built only while the team has none (one at a time). The computer rebuilds it with its nearest villager if it can pay 275 wood + 100 stone; you get a "Town hall" button in the build bar (it only appears while you have none; select a villager first). With no hall nobody can drop off resources, so a team that cannot afford one is stuck.
 - **Defeat / victory:** `world.enableVictory()` turns it on (the game and preview do). A team is defeated when it has no finished town hall and no townspeople (soldiers don't count); its computer player then stops. The last team standing wins; a "Victory!" / "Defeated" banner shows (`src/game/gameOver.ts`).
-- **Watching the computer player (debug aid, off by default):** `REVEAL_MAP` in `src/game/config.ts` (and in `tools/preview/main.ts`) draws no fog and shows the whole map; set it to `false` to play normally. A temporary debug box along the bottom (`src/game/debugBox.ts`, fed by `EconomyController.explain()`) shows the red team's stock, population and what it is deciding; remove the `addDebugBox` calls to drop it. Walls: wall tiles left open by trees are filled in once the trees are cut. Temporary 1x/2x/4x/8x/16x buttons sit at the top middle (`src/game/speedButtons.ts`; remove the `addSpeedButtons` calls to drop them); `\` also cycles the speed.
+- **Watching the computer player (debug aid, off by default):** `VITE_REVEAL_MAP=true` (`REVEAL_MAP` in `tools/preview/main.ts`) draws no fog and shows the whole map. A temporary debug box along the bottom (`src/game/debugBox.ts`, fed by `EconomyController.explain()`) shows the red team's stock, population and what it is deciding; remove the `addDebugBox` calls to drop it. Walls: wall tiles left open by trees are filled in once the trees are cut. Temporary 1x/2x/4x/8x/16x buttons sit at the top middle (`src/game/speedButtons.ts`; remove the `addSpeedButtons` calls to drop them); `\` also cycles the speed.
 - Where villagers work from: a farmer stands on the farm (farmland is walkable, nothing else can be built on it); a berry picker stands beside the bush (left or right of it on screen), falling back to any touching tile if both sides are blocked; everyone else works from a touching tile.
 - Art is placeholder, drawn in code: isometric world art in `src/game/isoArt.ts` (shared by the game and the preview), pixel-art villagers in `src/game/villagerArt.ts`. Swap in real sprites later by registering textures under the same keys (`tree-0`…`tree-6`, `townhall-<team>`, `house-<team>`, `farm-<team>`, `rocks-stone`, `rocks-gold`, `bush`, `fishpod`, `villager-<team>`, `net`, `carry-<icon>`; the arm frames are generated per swing angle).
 - Terrain is baked into a few large images at start-up, so changing terrain at run time would need a re-bake. Dense forests block movement; leave gaps when painting them in Tiled.
@@ -154,7 +154,17 @@ People of different teams never push each other: a standing person is only nudge
 **Orders to unexplored ground:** the move order to ground the player has never seen (the map is shown revealed, but the world still counts it as unexplored) tried the nearest tiles to the click and gave up with "No way through" when none could be reached, e.g. for people inside their own wall. It now falls back to the nearest reachable point like any other unreachable order (`World.commandMove`). The test base also no longer lets a house, tower or farm shut the way from the town hall to the gate, and only places people on ground connected to the hall (`giveTestBase`).
 
 
-**Debug aids are switched off** (all four are flags in `src/game/config.ts`, copied at the top of `tools/preview/main.ts`; the code is kept): `TEST_BLUE_BASE` (ready-made blue base), `REVEAL_MAP` (no fog, whole map shown), `SPEED_BUTTONS` (1x-16x buttons and the `\` key) and `DEBUG_BOX` (the computer player's decisions along the bottom). Set a flag to `true` to bring it back.
+**Debug aids are off unless switched on by an environment variable** set to `true` (read by Vite at start-up or build time, `src/game/flags.ts`; locally put them in `.env.local`, see `.env.example`):
+
+| Variable | Turns on |
+|---|---|
+| `VITE_SHOW_FPS` | the frame rate and timings panel |
+| `VITE_REVEAL_MAP` | no fog, the whole map shown |
+| `VITE_DEBUG_BOX` | the computer player's stock, population and decisions along the bottom |
+| `VITE_TEST_BLUE_BASE` | a ready-made, larger blue base and army |
+| `VITE_SPEED_BUTTONS` | the 1x-16x speed buttons and the `\` key |
+
+The preview (`tools/preview/main.ts`) is not built by Vite and keeps its own constants for these.
 
 **Twice the take, same pace:** a townsperson carries 20 per trip (`VILLAGER.carryCapacity`, was 10) and gathers twice as fast (every `gatherRate` in `src/core/config.ts` doubled), so a full load takes the same time as before and a day's income doubles. Every source also holds twice as much: tree 20, gold 400, stone 400, berries 60, fish 60, farm 600 (`defaultAmount`). Tests use the constants where they can; the CPU house-priority test holds back wood so the population limit is reached, because the faster economy now builds houses ahead of need.
 

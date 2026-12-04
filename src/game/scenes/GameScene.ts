@@ -23,11 +23,12 @@ import { bakeGround, buildingSprite, treeKindFor } from '../isoArt';
 import { addSpriteTexture, armTexture, originOf } from '../svgTextures';
 import { InputController } from '../InputController';
 import { buildingPictures, ghostName, pictureName } from '../buildingKeys';
-import { MAX_ZOOM, MIN_ZOOM, RESOURCE_COLOR, TEAM_COLORS, REVEAL_MAP, TEST_BLUE_BASE, SPEED_BUTTONS, DEBUG_BOX } from '../config';
+import { MAX_ZOOM, MIN_ZOOM, RESOURCE_COLOR, TEAM_COLORS } from '../config';
+import { DEBUG_BOX, REVEAL_MAP, SHOW_FPS, SPEED_BUTTONS, TEST_BLUE_BASE } from '../flags';
 import { Hud } from '../hud';
 import { hideLoading } from '../loading';
 import { nextInRow } from '../../core/rowPlacement';
-import { addFpsMeter } from '../fpsMeter';
+import { NO_FPS_METER, addFpsMeter } from '../fpsMeter';
 
 export type Pick =
   | { kind: 'villager'; id: EntityId }
@@ -196,7 +197,7 @@ export class GameScene extends Phaser.Scene {
     this.hud = new Hud(this);
     // The loading cover comes off once the first complete frame has been drawn.
     this.events.once('postupdate', () => this.game.events.once('postrender', hideLoading));
-    this.fps = addFpsMeter();
+    this.fps = SHOW_FPS ? addFpsMeter() : NO_FPS_METER;
     // Phaser's own drawing of the scene is timed from just before it to just after.
     const beforeDraw = (): void => this.fps.start();
     const afterDraw = (): void => {

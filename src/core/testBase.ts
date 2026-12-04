@@ -11,7 +11,7 @@ export const TEST_BASE = { townspeople: 15, archers: 15, swordsmen: 15, towers: 
 /**
  * TEMPORARY, for testing: gives a team a ready-made base - 15 townspeople, 15 archers, 15 swordsmen, an archery range,
  * an armory, a walled ring with a gate (on a side that has a way out), 2 watch towers, houses to match the population and
- * one farm per house. The team's stockpile is left exactly as it was. Switched on by TEST_BLUE_BASE in the game config.
+ * one farm per house. The team's stockpile is left exactly as it was. Switched on by VITE_TEST_BLUE_BASE=true (src/game/flags.ts).
  */
 export function giveTestBase(world: World, teamId: TeamId): void {
   const team = world.getTeam(teamId);
