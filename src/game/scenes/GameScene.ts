@@ -25,6 +25,7 @@ import { InputController } from '../InputController';
 import { buildingPictures, ghostName, pictureName } from '../buildingKeys';
 import { MAX_ZOOM, MIN_ZOOM, RESOURCE_COLOR, TEAM_COLORS, REVEAL_MAP, TEST_BLUE_BASE, SPEED_BUTTONS, DEBUG_BOX } from '../config';
 import { Hud } from '../hud';
+import { hideLoading } from '../loading';
 import { nextInRow } from '../../core/rowPlacement';
 import { addFpsMeter } from '../fpsMeter';
 
@@ -193,6 +194,8 @@ export class GameScene extends Phaser.Scene {
     this.scale.on('resize', () => this.clampZoom());
 
     this.hud = new Hud(this);
+    // The loading cover comes off once the first complete frame has been drawn.
+    this.events.once('postupdate', () => this.game.events.once('postrender', hideLoading));
     this.fps = addFpsMeter();
     // Phaser's own drawing of the scene is timed from just before it to just after.
     const beforeDraw = (): void => this.fps.start();
