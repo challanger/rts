@@ -33,7 +33,8 @@ export function drawMapThumbnail(map: GameMap, scale = 3): HTMLCanvasElement {
   const c = document.createElement('canvas');
   c.width = map.width * scale;
   c.height = map.height * scale;
-  c.style.cssText = 'width:100%;height:auto;image-rendering:pixelated;border-radius:6px;display:block';
+  // touch-action: the page turns touch gestures off for canvases (for the game's own), but a swipe starting on a thumbnail must scroll
+  c.style.cssText = 'width:100%;height:auto;image-rendering:pixelated;border-radius:6px;display:block;touch-action:manipulation';
   const g = c.getContext('2d')!;
   for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) {
     g.fillStyle = map.terrainAt(x, y) === 'water' ? COLORS.water : COLORS.grass;
