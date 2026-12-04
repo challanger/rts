@@ -45,11 +45,9 @@ export class BootScene extends Phaser.Scene {
       for (const icon of CARRY_ICONS) addSpriteTexture(this, `carry-${icon}`, carryIconSprite(icon));
       addSpriteTexture(this, 'idle-marker', idleMarkerSprite());
       for (const icon of HUD_ICONS) addSpriteTexture(this, `hud-${icon}`, hudIconSprite(icon));
-      const start = (level: string, players: number): void => {
-        showLoading(`Loading ${mapById(level)!.name}…`, () => this.scene.start('Game', { level, players }));
-      };
+      const start = (level: string, players: number): void => { this.scene.start('Game', { level, players }); };
       const again = takeStartMap(); // "Play again" reloads the page straight into the same map
-      if (again && mapById(again.mapId)) start(again.mapId, again.players);
+      if (again && mapById(again.mapId)) showLoading(`Loading ${mapById(again.mapId)!.name}…`, () => start(again.mapId, again.players));
       else showMenus(MAPS.map((m) => ({ ...m, map: parseTiledMap(this.cache.tilemap.get(m.id).data as TiledMap) })), start);
     } catch (err) {
       this.add.text(16, 16, String(err), { color: '#ff8080', fontFamily: 'sans-serif', fontSize: '16px' });

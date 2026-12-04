@@ -1,5 +1,6 @@
 import type { GameMap } from '../core/GameMap';
 import { GAME_SUBTITLE, GAME_TITLE, type MapInfo } from './maps';
+import { showLoading } from './loading';
 import { DEFAULT_PLAYERS, PLAYER_COUNTS, validPlayers } from './players';
 
 /**
@@ -74,7 +75,7 @@ const button = (label: string, css = ''): HTMLButtonElement => {
   return b;
 };
 
-/** Shows the title screen; "Play" leads to the map screen; picking a map (and how many players, 2 to 4) calls `onStart` and removes the menus. Returns a function that removes them. */
+/** Shows the title screen; "Play" leads to the map screen; picking a map (and how many players, 2 to 4) puts a loader over its card and calls `onStart`; the menus are removed when that caller takes the loader off (`hideLoading`). Returns a function that removes them. */
 export function showMenus(maps: readonly MenuMap[], onStart: (mapId: string, players: number) => void): () => void {
   const root = el('div', `position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;color:#fff;font-family:${FONT};background:radial-gradient(ellipse at 50% 35%,#35582c 0%,#17261a 55%,#0b110d 100%);overflow:auto;text-align:center`);
   document.body.appendChild(root);
@@ -120,7 +121,7 @@ export function showMenus(maps: readonly MenuMap[], onStart: (mapId: string, pla
     const grid = el('div', 'display:flex;flex-wrap:wrap;gap:20px;justify-content:center;max-width:1000px;padding:0 16px');
     let chosen = false;
     for (const m of maps) {
-      const card = el('div', 'width:216px;background:rgba(0,0,0,.45);border:3px solid #6b5a2c;border-radius:12px;padding:10px;cursor:pointer;text-align:left;transition:transform .12s,border-color .12s,filter .12s,box-shadow .12s;touch-action:manipulation;-webkit-tap-highlight-color:transparent');
+      const card = el('div', 'width:216px;background:rgba(0,0,0,.45);border:3px solid #6b5a2c;border-radius:12px;padding:10px;cursor:pointer;text-align:left;position:relative;transition:transform .12s,border-color .12s,filter .12s,box-shadow .12s;touch-action:manipulation;-webkit-tap-highlight-color:transparent');
       card.append(drawMapThumbnail(m.map, m.map.width <= 48 ? 4 : 3));
       card.append(el('div', 'font:bold 20px Georgia,serif;margin:10px 0 2px;color:#f6e3a1', m.name));
       card.append(el('div', 'font-size:12px;color:#9fc08f;margin-bottom:6px', `${m.map.width} × ${m.map.height} tiles`));
@@ -137,7 +138,7 @@ export function showMenus(maps: readonly MenuMap[], onStart: (mapId: string, pla
         if (chosen) return;
         chosen = true;
         press();
-        window.setTimeout(() => { onStart(m.id, players); close(); }, PRESS_MS);
+        window.setTimeout(() => showLoading('Loading…', () => onStart(m.id, players), card, close), PRESS_MS);
       });
       grid.append(card);
     }

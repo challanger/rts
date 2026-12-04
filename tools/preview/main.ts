@@ -14,6 +14,7 @@ import level3 from '../../public/assets/maps/level3.json';
 import level4 from '../../public/assets/maps/level4.json';
 import { MAPS, mapById } from '../../src/game/maps';
 import { showMenus, takeStartMap } from '../../src/game/menus';
+import { hideLoading } from '../../src/game/loading';
 import { teamIdsFor, teamName } from '../../src/game/players';
 import { AttackHorn, flashing } from '../../src/game/attackAlert';
 import { addToolbar } from '../../src/game/toolbar';
@@ -863,4 +864,7 @@ requestAnimationFrame(frame);
 // Title screen -> map screen -> game ("Play again" reloads straight into the same map).
 const again = takeStartMap();
 if (again && mapById(again.mapId) && LEVELS[again.mapId]) startGame(LEVELS[again.mapId], again.mapId, again.players);
-else showMenus(MAPS.map((m) => ({ ...m, map: parseTiledMap(LEVELS[m.id]) })), (id, players) => startGame(LEVELS[id], id, players));
+else showMenus(MAPS.map((m) => ({ ...m, map: parseTiledMap(LEVELS[m.id]) })), (id, players) => {
+  startGame(LEVELS[id], id, players);
+  requestAnimationFrame(hideLoading); // takes the menus off once the game is drawing
+});
