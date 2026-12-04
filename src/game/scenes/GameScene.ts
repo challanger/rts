@@ -189,7 +189,19 @@ export class GameScene extends Phaser.Scene {
 
     this.hud = new Hud(this);
     this.fps = addFpsMeter();
-    this.events.once('shutdown', () => this.fps.destroy());
+    // Phaser's own drawing of the scene is timed from just before it to just after.
+    const beforeDraw = (): void => this.fps.start();
+    const afterDraw = (): void => {
+      this.fps.mark('draw');
+      this.fps.frame(this.game.loop.actualFps);
+    };
+    this.game.events.on('prerender', beforeDraw);
+    this.game.events.on('postrender', afterDraw);
+    this.events.once('shutdown', () => {
+      this.game.events.off('prerender', beforeDraw);
+      this.game.events.off('postrender', afterDraw);
+      this.fps.destroy();
+    });
     this.events.once('shutdown', () => this.hud?.destroy());
 
     // menu (resume / surrender / quit) and control groups, in the top left
@@ -219,19 +231,23 @@ export class GameScene extends Phaser.Scene {
   private fps!: ReturnType<typeof addFpsMeter>;
 
   override update(time: number, deltaMs: number): void {
-    const started = performance.now();
+    this.fps.start();
     const dt = Math.min(deltaMs, 100) / 1000;
     this.input_.update(dt);
     for (let i = 0; i < this.speed; i++) this.world.update(dt);
     this.horn.poll();
     this.pruneSelection();
     if (this.demolishing && this.selectedWorkers().length === 0) this.stopDemolish();
+    this.fps.mark('logic');
     this.syncViews();
+    this.fps.mark('sprites');
     this.drawFog();
+    this.fps.mark('fog');
     this.drawOverlay();
+    this.fps.mark('overlay');
     this.hud?.update(time);
+    this.fps.mark('hud+minimap');
     this.applyCameraBounds();
-    this.fps.frame(this.game.loop.actualFps, performance.now() - started);
   }
 
   /** Screen px the HTML HUD covers at the top and bottom of the view (set by the HUD as it lays out). */
