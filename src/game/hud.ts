@@ -145,6 +145,7 @@ export class Hud {
     <div class="grp bbs" id="grp-range">${unitBtn('b-archer', 'Archer', 'archer', ARCHER.cost)}</div>
     <div class="grp bbs" id="grp-armory">${unitBtn('b-sword', 'Swordsman', 'swordsman', SWORDSMAN.cost)}</div>
     <div class="grp" id="grp-rally">${btn('b-rally', 'Set rally point')}${btn('b-rally-clear', 'Clear rally')}</div>
+    <div class="grp" id="grp-gate">${btn('b-turn', '⟳ Turn gate')}</div>
     <div class="grp" id="grp-mode">${btn('b-guard', 'Guard')}${btn('b-attack', 'Attack')}</div>
     <div class="grp bbs" id="grp-build">${buildBtn('b-hall', 'Town hall', 'townhall', BUILDINGS.townhall.cost)}${buildBtn('b-house', 'House', 'house', BUILDINGS.house.cost)}${buildBtn('b-range', 'Archery range', 'archery', BUILDINGS.archery.cost)}${buildBtn('b-armory', 'Armory', 'armory', BUILDINGS.armory.cost)}${buildBtn('b-farm', 'Farm', 'farm', BUILDINGS.farm.cost)}${buildBtn('b-wall', 'Wall', 'wall', BUILDINGS.wall.cost)}${buildBtn('b-gate', 'Gate', 'gate', BUILDINGS.gate.cost)}${buildBtn('b-tower', 'Watch tower', 'tower', BUILDINGS.tower.cost)}${buildBtn('b-demolish', 'Demolish', 'demolish', {}, '⅔ back')}</div>
   </div>
@@ -180,6 +181,7 @@ export class Hud {
     bind('hud-pl-ok', () => gs.confirmPlacement());
     bind('hud-pl-no', () => gs.cancelPlacement());
     bind('hud-pl-rot', () => gs.rotatePlacement());
+    bind('b-turn', () => gs.rotatePlacement());
     bind('hud-idle', () => gs.centerOnNextIdle());
     bind('hud-help-btn', () => this.toggleHelp());
     bind('hud-help', () => this.setHelp(false));
@@ -292,12 +294,14 @@ export class Hud {
     const show = (id: string, on: boolean): void => { this.el(id).style.display = on ? (this.el(id).classList.contains('bbs') ? '' : 'flex') : 'none'; };
     show('grp-build', workers);
     show('grp-mode', soldiers);
+    const gate = gs.placement?.type === 'gate';
+    show('grp-gate', gate);
     show('grp-train', trainer?.type === 'townhall');
     show('grp-range', trainer?.type === 'archery');
     show('grp-armory', trainer?.type === 'armory');
     show('grp-rally', !!trainer);
     show('hud-queue', !!trainer);
-    this.el('hud-bar').classList.toggle('none', !(workers || soldiers || trainer));
+    this.el('hud-bar').classList.toggle('none', !(workers || soldiers || trainer || gate));
 
     this.el('b-rally').classList.toggle('on', gs.rallying);
     this.el('b-rally-clear').style.display = trainer?.rally ? '' : 'none';
