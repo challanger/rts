@@ -2,6 +2,7 @@ import type { GameMap } from '../core/GameMap';
 import { GAME_SUBTITLE, GAME_TITLE, type MapInfo } from './maps';
 import { showLoading } from './loading';
 import { drawTitleBackground } from './titleBackground';
+import { drawTitleLogo } from './titleLogo';
 import { DEFAULT_PLAYERS, PLAYER_COUNTS, validPlayers } from './players';
 
 /**
@@ -99,12 +100,13 @@ export function showMenus(maps: readonly MenuMap[], onStart: (mapId: string, pla
     root.replaceChildren();
     paintBackdrop();
     window.addEventListener('resize', onResize);
-    const crown = el('div', 'font-size:64px;line-height:1;margin-bottom:6px;filter:drop-shadow(0 4px 6px #000)', '♛');
+    const logo = drawTitleLogo();
+    logo.style.cssText = 'height:min(150px,22vh);width:auto;margin-bottom:12px;image-rendering:pixelated;filter:drop-shadow(0 5px 7px rgba(0,0,0,.8))';
     const h = el('h1', `margin:0;font:900 clamp(40px,9vw,92px)/1.05 Georgia,'Times New Roman',serif;letter-spacing:.04em;color:#f6e3a1;text-shadow:0 4px 0 #6b4a12,0 8px 18px #000`, GAME_TITLE);
     const sub = el('div', 'margin:14px 0 44px;font-size:clamp(14px,2.6vw,22px);color:#cfe3c4;letter-spacing:.12em;text-transform:uppercase', GAME_SUBTITLE);
     const play = button('Play', 'font-size:28px;padding:16px 72px');
     play.addEventListener('click', pick);
-    const front = page(crown, h, sub, play);
+    const front = page(logo, h, sub, play);
     front.style.position = 'relative'; // above the backdrop
     root.append(backdrop, front);
   };
