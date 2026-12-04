@@ -1,11 +1,14 @@
 import type { World } from '../core/World';
 
-/** TEMPORARY debug box along the bottom of the screen: the computer team's stock, population and what it is deciding. */
+/** TEMPORARY debug box just above the bottom bar: the computer team's stock, population and what it is deciding. */
 export function addDebugBox(read: () => { stock: string; lines: string[] }): void {
   const box = document.createElement('div');
   box.style.cssText = 'position:fixed;left:0;right:175px;bottom:0;padding:6px 10px;background:#111d;color:#eee;font:12px/1.4 monospace;z-index:20;pointer-events:none;white-space:pre-wrap';
   document.body.appendChild(box);
   const tick = (): void => {
+    // stay clear of the build and training buttons, whose bar changes height with the selection
+    const bar = document.getElementById('hud-bottom');
+    if (bar) box.style.bottom = `${Math.max(0, Math.round(window.innerHeight - bar.getBoundingClientRect().top))}px`;
     try {
       const { stock, lines } = read();
       box.textContent = `RED  ${stock}\n${lines.join('\n')}`;

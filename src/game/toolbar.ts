@@ -28,6 +28,7 @@ export function addToolbar(o: ToolbarOptions): () => void {
   const alive = (id: EntityId): boolean => o.world.villagers.has(id);
 
   const bar = document.createElement('div');
+  bar.id = 'toolbar';
   bar.style.cssText = 'position:fixed;left:6px;top:46px;z-index:25;display:flex;gap:5px;align-items:flex-start;user-select:none;-webkit-user-select:none';
   document.body.appendChild(bar);
   // keep clicks on the toolbar from reaching the game underneath
